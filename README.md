@@ -13,8 +13,11 @@ This repo is **two things layered together**:
    which the pipeline's `ZensicalPublisher` **pushes here automatically**, one commit
    per render cycle. Do not hand-edit these; they are overwritten each cycle.
 
-Every push to the default branch rebuilds the site and deploys it to Cloudflare
-(see `.github/workflows/deploy.yml`).
+Every push to the default branch rebuilds the site and deploys it to Cloudflare.
+Deployment is handled by **Cloudflare Workers Builds**: the `clayton-ca` Worker is
+connected to this repo, and on each push Cloudflare clones it, runs the build
+command, and deploys the result as static assets. There is no GitHub Actions
+workflow — Cloudflare owns build + deploy.
 
 ## Layout
 
@@ -26,12 +29,11 @@ Every push to the default branch rebuilds the site and deploys it to Cloudflare
 | `docs/meetings/**` | **generated** | one page per meeting + per-type/per-year indexes |
 | `docs/transparency.md` | **generated** | meetings with no materials / no usable audio |
 | `.generated-manifest.json` | **generated** | list of pipeline-generated files, for stale-page pruning — leave it tracked |
-| `wrangler.toml` | authored | Cloudflare assets-only Worker config |
-| `.github/workflows/deploy.yml` | authored | build + deploy on every push |
+| `wrangler.toml` | authored | Cloudflare assets-only Worker config (serves `./site`, 404 page) |
 | `requirements.txt` | authored | pinned build toolchain (not the pipeline's) |
 
 The two generated pages at the top (`docs/meetings/index.md`, `docs/transparency.md`)
-are committed as empty-state **seeds** so the very first CI build is strict-clean
+are committed as empty-state **seeds** so the very first build is strict-clean
 before the pipeline has pushed anything; the pipeline overwrites them in place.
 
 ## How a render cycle reaches the site
@@ -41,9 +43,10 @@ pipeline run ──► ZensicalPublisher
                    ├─ clone/pull this repo, reset to remote
                    ├─ render docs/meetings/** + docs/transparency.md
                    ├─ prune pages in the manifest that weren't regenerated
-                   └─ commit + push (one commit)  ──► push triggers deploy.yml
+                   └─ commit + push (one commit)  ──► Cloudflare Workers Builds
+                                                         ├─ pip install -r requirements.txt
                                                          ├─ mkdocs build --strict
-                                                         └─ wrangler deploy ──► Cloudflare
+                                                         └─ wrangler deploy ──► clayton-ca Worker
 ```
 
 If a push is rejected (someone else pushed meanwhile) the cycle fails cleanly and
@@ -57,14 +60,28 @@ mkdocs build --strict      # zero broken internal links
 mkdocs serve               # preview at http://127.0.0.1:8000
 ```
 
-## Secrets this repo needs
+## Cloudflare build configuration
 
-GitHub Actions secrets (Settings → Secrets and variables → Actions):
+Set on the `clayton-ca` Worker (Workers & Pages → `clayton-ca` → Settings → Builds):
 
-- `CLOUDFLARE_API_TOKEN` — scoped to Workers Scripts:Edit (+ Workers Routes:Edit,
-  and Zone:DNS:Edit only once a custom domain is bound).
-- `CLOUDFLARE_ACCOUNT_ID` — your Cloudflare account id.
+- **Production branch:** `main`
+- **Build command:** `pip install -r requirements.txt && mkdocs build --strict`
+- **Deploy command:** `npx wrangler deploy` (default — reads `wrangler.toml`)
+- **Root directory:** `/`
 
-The **pipeline** (not this repo) holds the push credential — a deploy key or token
-with write access here — in its environment as `CONTENT_REPO_REMOTE` et al. See the
-pipeline repo's `src/settings.py`.
+No GitHub secrets or Cloudflare API token are needed here: Cloudflare's own repo
+connection authorizes the deploy. The build needs Python/`pip` in Cloudflare's build
+image (set the `PYTHON_VERSION` build variable if the default isn't right).
+
+## Custom domain
+
+Until a domain is bound the site is served at `clayton-ca.<account>.workers.dev`
+(staging). To add a real domain, put its DNS zone on Cloudflare, then uncomment the
+`[[routes]] … custom_domain = true` block in `wrangler.toml`; Cloudflare creates the
+DNS record and provisions + renews TLS automatically.
+
+## The pipeline's push credential
+
+The **pipeline** (not this repo) holds a credential with write access here — a deploy
+key or token — in its environment as `CONTENT_REPO_REMOTE` et al. See the pipeline
+repo's `src/settings.py`. That is separate from Cloudflare's repo connection above.
