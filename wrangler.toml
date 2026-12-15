@@ -1,0 +1,27 @@
+# Cloudflare deploy config for the Transparent Clayton static site (TRA-161 M2).
+#
+# This is an *assets-only* Worker: there is no `main` script, just the built
+# MkDocs output uploaded as static assets. `wrangler deploy` reads this file in
+# CI (see .github/workflows/deploy.yml) after `mkdocs build` writes ./site.
+#
+# Requires wrangler >= 3.90 (assets-only Workers). Pinned in the workflow.
+
+name = "clayton-ca"
+compatibility_date = "2026-12-01"
+
+[assets]
+# MkDocs builds here (site_dir default). use_directory_urls writes <page>/index.html,
+# so directory requests resolve and the generated 404.html serves unknown paths.
+directory = "./site"
+not_found_handling = "404-page"
+
+# --- Custom domain (add when the domain's zone is on Cloudflare) --------------
+# Until then the site is served at the free workers.dev subdomain
+# (clayton-ca.<account>.workers.dev), which is our staging URL.
+# To bind a real domain, put its zone on Cloudflare, then uncomment:
+#
+# [[routes]]
+# pattern = "transparent-clayton.org"
+# custom_domain = true
+#
+# On deploy Cloudflare auto-creates the DNS record and provisions + renews TLS.

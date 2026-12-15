@@ -1,0 +1,12 @@
+# MkDocs build output — produced in CI, never committed.
+/site/
+
+# Local Python / tooling cruft.
+.venv/
+__pycache__/
+*.pyc
+
+# NOTE: unlike the pipeline repo, this repo intentionally does NOT ignore
+# docs/meetings/** or .generated-manifest.json. The pipeline pushes the generated
+# meeting tree here and commits it; the manifest is how the next cycle knows which
+# pages it previously generated (to prune stale ones). Both must stay tracked.

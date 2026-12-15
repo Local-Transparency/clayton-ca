@@ -1,0 +1,3 @@
+# Build toolchain for the static site (used by CI; not the pipeline's Pipfile).
+# Pinned so a pipeline push can never change what CI builds out from under us.
+mkdocs-material==9.8.2
