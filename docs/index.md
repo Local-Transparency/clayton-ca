@@ -1,7 +1,3 @@
----
-title: Transparent Clayton
----
-
 # Transparent Clayton
 
 An independent archive of the public meetings of the **City of Clayton, California**.
@@ -16,3 +12,5 @@ the video recording, and an AI-generated summary with deep links into the transc
 
 The meeting pages are generated automatically from the public CivicClerk portal; the
 on-disk archive is the source of truth and the site is a re-render of it.
+
+For original source material, visit the city's official website, [claytonca.gov](https://claytonca.gov/).
