@@ -5,6 +5,7 @@ title: "Meetings Without Published Materials"
 
 These meetings were posted by the city with no published materials.
 
+- Planning Commission — December 22, 2026 07:00 PM
 - Budget and Audit Committee — December 14, 2026 04:00 PM
 - City Council — August 04, 2026 07:00 PM
 - Trails and Landscaping Committee — June 15, 2026 06:30 PM
