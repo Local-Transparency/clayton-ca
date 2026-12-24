@@ -15,6 +15,7 @@
 # nicer ordering/section titles).
 site_name: Transparent Clayton
 site_description: Meetings of the City of Clayton, California — video, documents, and AI summaries.
+site_url: https://clayton-ca.isoughtajam.workers.dev/
 docs_dir: docs
 use_directory_urls: true
 
@@ -59,3 +60,12 @@ extra_css:
 plugins:
   - search
   - tags
+  # RSS/Atom feeds so people can subscribe to new meetings. Keyed off the `date:`
+  # front-matter the pipeline emits (see render_meeting_page). Only dated meeting
+  # leaf pages feed — index/tags/transparency pages are excluded by match_path.
+  - rss:
+      match_path: "meetings/.*/[0-9]{4}-[0-9]{2}-[0-9]{2}.*"
+      date_from_meta:
+        as_creation: date
+        as_update: date
+      abstract_chars_count: 200
